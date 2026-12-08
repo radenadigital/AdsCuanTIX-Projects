@@ -74,7 +74,7 @@ const VisionDesigner: React.FC = () => {
       setOutput(JSON.parse(res));
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan blueprint vision.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan blueprint vision.', 'error');
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ const VisionDesigner: React.FC = () => {
       if (result) setSceneVisuals((prev) => ({ ...prev, [sceneId]: result }));
     } catch (err) {
       console.error(err);
-      showToast('Gagal merender adegan.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal merender adegan.', 'error');
     } finally {
       setVisualizingScene(null);
     }
@@ -107,7 +107,7 @@ const VisionDesigner: React.FC = () => {
       setSceneAudios((prev) => ({ ...prev, [sceneId]: audioUrl }));
     } catch (err) {
       console.error(err);
-      showToast('Gagal memproses suara AI.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal memproses suara AI.', 'error');
     } finally {
       setVoicingScene(null);
     }

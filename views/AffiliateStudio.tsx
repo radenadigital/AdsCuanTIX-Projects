@@ -118,7 +118,7 @@ const AffiliateStudio: React.FC = () => {
       setOutput(JSON.parse(res));
     } catch (err) {
       console.error(err);
-      showToast('Gagal memproses storyboard Affiliate.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal memproses storyboard Affiliate.', 'error');
     } finally {
       setLoading(false);
     }
@@ -138,7 +138,7 @@ const AffiliateStudio: React.FC = () => {
       if (result) setSceneVisuals((prev) => ({ ...prev, [sceneId]: result }));
     } catch (err) {
       console.error(err);
-      showToast('Gagal merender visual adegan.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal merender visual adegan.', 'error');
     } finally {
       setVisualizingScene(null);
     }
@@ -158,7 +158,7 @@ const AffiliateStudio: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      showToast('Gagal mengedit visual.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal mengedit visual.', 'error');
     } finally {
       setEditingVisual(null);
     }
@@ -172,7 +172,7 @@ const AffiliateStudio: React.FC = () => {
       setSceneAudios((prev) => ({ ...prev, [sceneId]: audioUrl }));
     } catch (err) {
       console.error(err);
-      showToast('Gagal memproses suara AI.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal memproses suara AI.', 'error');
     } finally {
       setVoicingScene(null);
     }

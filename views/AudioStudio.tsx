@@ -93,7 +93,7 @@ const AudioStudio: React.FC = () => {
       setAudioUrl(url);
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan audio. Pastikan koneksi atau API Key valid.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan audio.', 'error');
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ const AudioStudio: React.FC = () => {
       audio.play();
     } catch (err) {
       console.error(err);
-      showToast('Gagal memutar sampel suara.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal memutar sampel suara.', 'error');
     } finally {
       setPreviewLoading(null);
     }

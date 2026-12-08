@@ -65,8 +65,9 @@ const LandingBuilder: React.FC = () => {
       setBlueprint(result || '');
     } catch (err) {
       console.error(err);
-      setBlueprint('Terjadi kesalahan saat membangun cetak biru landing page.');
-      showToast('Gagal membangun arsitektur landing page.', 'error');
+      const msg = err instanceof Error && err.message ? err.message : 'Terjadi kesalahan saat membangun cetak biru landing page.';
+      setBlueprint(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }

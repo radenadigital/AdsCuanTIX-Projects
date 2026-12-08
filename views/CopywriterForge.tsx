@@ -134,7 +134,7 @@ const CopywriterForge: React.FC = () => {
       setResults(data);
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan variasi copywriting.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan variasi copywriting.', 'error');
     } finally {
       setLoading(false);
     }

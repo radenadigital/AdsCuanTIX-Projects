@@ -5,6 +5,7 @@ const USER_AGENT_HEADERS = {
 };
 
 const TEXT_MODEL = "gemini-4-hydrogen";
+const TEXT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const IMAGE_MODEL = "gemini-3.1-flash-lite-image";
 const TTS_MODEL = "gemini-3.8-flash-lite-tts";
 
@@ -133,11 +134,28 @@ async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
       if (!isRetryableError(err) || attempt === maxAttempts) {
         throw err;
       }
-      const delayMs = 400 * Math.pow(2, attempt - 1);
+      const delayMs = 500 * Math.pow(2, attempt - 1);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
   throw lastError;
+}
+
+async function generateTextWithFallback(
+  ai: GoogleGenAI,
+  buildParams: (model: string) => any
+) {
+  try {
+    return await withRetry(() => ai.models.generateContent(buildParams(TEXT_MODEL)), 3);
+  } catch (err) {
+    if (extractErrorStatus(err) === 503) {
+      return await withRetry(
+        () => ai.models.generateContent(buildParams(TEXT_FALLBACK_MODEL)),
+        2
+      );
+    }
+    throw err;
+  }
 }
 
 function extractFirstImageDataUrl(response: any): string | null {
@@ -184,40 +202,38 @@ export async function analyzePerformanceServer(filesData: unknown) {
     ? "Sebagai Senior Media Buyer & Strategic Analyst, lakukan ANALISIS KOMPARATIF mendalam untuk membandingkan performa antar file/periode iklan ini."
     : "Sebagai Senior Media Buyer & Strategic Analyst, lakukan AUDIT HARIAN mendalam untuk data performa iklan tunggal ini.";
 
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `${systemInstruction}\n\nDATA IKLAN:\n${dataString}\n\nOUTPUT: JSON. Verdict: UPSCALE, DOWNSCALE, KILL, atau CONTINUE.`,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              verdict: { type: Type.STRING, enum: ["UPSCALE", "DOWNSCALE", "KILL", "CONTINUE"] },
-              comparisonNote: { type: Type.STRING },
-              babyExplanation: { type: Type.STRING },
-              technicalAnalysis: { type: Type.STRING },
-              actionPlan: { type: Type.ARRAY, items: { type: Type.STRING } },
-              hint: { type: Type.STRING },
-              impact: { type: Type.STRING, enum: ["Tinggi", "Sedang", "Rendah"] },
-            },
-            required: [
-              "title",
-              "verdict",
-              "comparisonNote",
-              "babyExplanation",
-              "technicalAnalysis",
-              "actionPlan",
-              "impact",
-            ],
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `${systemInstruction}\n\nDATA IKLAN:\n${dataString}\n\nOUTPUT: JSON. Verdict: UPSCALE, DOWNSCALE, KILL, atau CONTINUE.`,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            verdict: { type: Type.STRING, enum: ["UPSCALE", "DOWNSCALE", "KILL", "CONTINUE"] },
+            comparisonNote: { type: Type.STRING },
+            babyExplanation: { type: Type.STRING },
+            technicalAnalysis: { type: Type.STRING },
+            actionPlan: { type: Type.ARRAY, items: { type: Type.STRING } },
+            hint: { type: Type.STRING },
+            impact: { type: Type.STRING, enum: ["Tinggi", "Sedang", "Rendah"] },
           },
+          required: [
+            "title",
+            "verdict",
+            "comparisonNote",
+            "babyExplanation",
+            "technicalAnalysis",
+            "actionPlan",
+            "impact",
+          ],
         },
       },
-    })
-  );
+    },
+  }));
 
   return JSON.parse((response.text ?? "[]").trim());
 }
@@ -250,15 +266,13 @@ export async function chatWithAnalyzerServer(
   6. Gunakan Bahasa Indonesia yang profesional, solutif, dan tidak bertele-tele.`;
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `RIWAYAT CHAT:\n${historyString}\n\nPERTANYAAN USER: ${message}`,
-      config: {
-        systemInstruction,
-      },
-    })
-  );
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `RIWAYAT CHAT:\n${historyString}\n\nPERTANYAAN USER: ${message}`,
+    config: {
+      systemInstruction,
+    },
+  }));
 
   return response.text ?? "";
 }
@@ -482,35 +496,33 @@ export async function generateVideoPromptServer(data: Record<string, unknown>) {
   }
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: { parts },
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            masterCreativeStyle: { type: Type.STRING },
-            scenes: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  sceneNumber: { type: Type.INTEGER },
-                  description: { type: Type.STRING },
-                  audioNarration: { type: Type.STRING },
-                  technicalPrompt: { type: Type.STRING },
-                  duration: { type: Type.INTEGER },
-                  cameraAngle: { type: Type.STRING },
-                },
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: { parts },
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          masterCreativeStyle: { type: Type.STRING },
+          scenes: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                sceneNumber: { type: Type.INTEGER },
+                description: { type: Type.STRING },
+                audioNarration: { type: Type.STRING },
+                technicalPrompt: { type: Type.STRING },
+                duration: { type: Type.INTEGER },
+                cameraAngle: { type: Type.STRING },
               },
             },
           },
         },
       },
-    })
-  );
+    },
+  }));
 
   return response.text ?? "{}";
 }
@@ -575,27 +587,25 @@ export async function generateCopyVariationsServer(data: Record<string, unknown>
     .join("\n");
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `Buat 3 variasi copywriting Bahasa Indonesia yang persuasif untuk ${brandName}.${extraContext ? `\n\nDETAIL KONTEKS:\n${extraContext}` : ""}`,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              hook: { type: Type.STRING },
-              body: { type: Type.STRING },
-              cta: { type: Type.STRING },
-              hashtags: { type: Type.STRING },
-            },
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `Buat 3 variasi copywriting Bahasa Indonesia yang persuasif untuk ${brandName}.${extraContext ? `\n\nDETAIL KONTEKS:\n${extraContext}` : ""}`,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            hook: { type: Type.STRING },
+            body: { type: Type.STRING },
+            cta: { type: Type.STRING },
+            hashtags: { type: Type.STRING },
           },
         },
       },
-    })
-  );
+    },
+  }));
 
   return JSON.parse((response.text ?? "[]").trim());
 }
@@ -608,12 +618,10 @@ export async function generateVideoScriptServer(data: Record<string, unknown>) {
     .join("\n");
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `Buat naskah video iklan Bahasa Indonesia yang terstruktur (Hook, Problem, Solution, Proof, CTA) untuk ${brandName}.${details ? `\n\nSPESIFIKASI:\n${details}` : ""}`,
-    })
-  );
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `Buat naskah video iklan Bahasa Indonesia yang terstruktur (Hook, Problem, Solution, Proof, CTA) untuk ${brandName}.${details ? `\n\nSPESIFIKASI:\n${details}` : ""}`,
+  }));
 
   return response.text ?? "";
 }
@@ -629,12 +637,10 @@ export async function generateLandingPageStructureServer(data: Record<string, un
     .join("\n");
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `Rancang struktur landing page berkonversi tinggi dalam Bahasa Indonesia untuk ${brandName}.${targetAudience ? ` Target: ${targetAudience}.` : ""}${details ? `\n\nDETAIL PRODUK:\n${details}` : ""}`,
-    })
-  );
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `Rancang struktur landing page berkonversi tinggi dalam Bahasa Indonesia untuk ${brandName}.${targetAudience ? ` Target: ${targetAudience}.` : ""}${details ? `\n\nDETAIL PRODUK:\n${details}` : ""}`,
+  }));
 
   return response.text ?? "";
 }
@@ -647,12 +653,10 @@ export async function generateAdStrategyServer(data: Record<string, unknown>) {
     .join("\n");
 
   const { ai } = getAiClients();
-  const response = await withRetry(() =>
-    ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: `Rancang strategi Meta Ads lengkap dan taktis dalam Bahasa Indonesia untuk ${brandName}.${details ? `\n\nKONTEKS KAMPANYE:\n${details}` : ""}`,
-    })
-  );
+  const response = await generateTextWithFallback(ai, (model) => ({
+    model,
+    contents: `Rancang strategi Meta Ads lengkap dan taktis dalam Bahasa Indonesia untuk ${brandName}.${details ? `\n\nKONTEKS KAMPANYE:\n${details}` : ""}`,
+  }));
 
   return response.text ?? "";
 }
@@ -683,8 +687,32 @@ export function formatApiError(err: unknown): { statusCode: number; message: str
     };
   }
 
+  if (
+    statusCode === 503 ||
+    rawMessage.includes("UNAVAILABLE") ||
+    rawMessage.includes("high demand")
+  ) {
+    return {
+      statusCode: 503,
+      message:
+        "Server model AI sedang mengalami lonjakan permintaan sementara. Silakan tunggu beberapa detik lalu coba lagi.",
+    };
+  }
+
+  let parsedMessage = rawMessage;
+  try {
+    if (rawMessage.trim().startsWith("{")) {
+      const parsed = JSON.parse(rawMessage) as { error?: { message?: string } };
+      if (typeof parsed?.error?.message === "string") {
+        parsedMessage = parsed.error.message;
+      }
+    }
+  } catch {
+    // Keep rawMessage when not JSON
+  }
+
   return {
     statusCode: statusCode >= 400 && statusCode <= 599 ? statusCode : 500,
-    message: rawMessage || "Terjadi kesalahan pada server AI.",
+    message: parsedMessage || "Terjadi kesalahan pada server AI.",
   };
 }

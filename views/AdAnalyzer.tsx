@@ -295,7 +295,7 @@ const AdAnalyzer: React.FC = () => {
       );
     } catch (err) {
       console.error(err);
-      showToast('Analisis gagal, silakan coba lagi.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Analisis gagal, silakan coba lagi.', 'error');
     } finally {
       setAnalyzing(false);
     }
@@ -321,7 +321,13 @@ const AdAnalyzer: React.FC = () => {
       console.error(err);
       setMessages((prev) => [
         ...prev,
-        { role: 'ai', content: 'Terjadi kesalahan koneksi saat menghubungi pakar AI.' },
+        {
+          role: 'ai',
+          content:
+            err instanceof Error && err.message
+              ? err.message
+              : 'Terjadi kesalahan koneksi saat menghubungi pakar AI.',
+        },
       ]);
     } finally {
       setIsChatLoading(false);

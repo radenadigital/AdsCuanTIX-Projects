@@ -51,8 +51,9 @@ const VideoStudio: React.FC = () => {
       setOutput(res || '');
     } catch (err) {
       console.error(err);
-      setOutput('Gagal menghasilkan naskah video.');
-      showToast('Gagal menghasilkan naskah video.', 'error');
+      const msg = err instanceof Error && err.message ? err.message : 'Gagal menghasilkan naskah video.';
+      setOutput(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }

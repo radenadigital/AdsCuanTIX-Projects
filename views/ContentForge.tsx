@@ -94,7 +94,7 @@ const ContentForge: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan gambar iklan.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan gambar iklan.', 'error');
     } finally {
       setLoading(false);
     }
@@ -122,7 +122,7 @@ const ContentForge: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      showToast('Gagal mengedit gambar.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal mengedit gambar.', 'error');
       setGeneratedResults((prev) =>
         prev.map((img) => (img.id === imgId ? { ...img, isEditing: false } : img))
       );

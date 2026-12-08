@@ -72,8 +72,9 @@ const AIStrategist: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      setOutput('Gagal menghasilkan strategi iklan. Periksa koneksi atau API Key Anda.');
-      showToast('Gagal menyusun strategi iklan.', 'error');
+      const msg = err instanceof Error && err.message ? err.message : 'Gagal menghasilkan strategi iklan.';
+      setOutput(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }

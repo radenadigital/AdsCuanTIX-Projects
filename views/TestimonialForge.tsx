@@ -68,7 +68,7 @@ const TestimonialForge: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan testimoni AI.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan testimoni AI.', 'error');
     } finally {
       setLoading(false);
     }

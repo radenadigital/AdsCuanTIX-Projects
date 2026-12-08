@@ -66,7 +66,7 @@ const ProductPhotoDesigner: React.FC = () => {
       setResultImage(result);
     } catch (err) {
       console.error(err);
-      showToast('Gagal menghasilkan foto produk estetik.', 'error');
+      showToast(err instanceof Error && err.message ? err.message : 'Gagal menghasilkan foto produk estetik.', 'error');
     } finally {
       setLoading(false);
     }
