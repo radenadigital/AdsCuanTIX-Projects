@@ -78,7 +78,9 @@ function parseImageDataUrl(dataUrl: unknown): { mimeType: string; data: string }
   if (typeof dataUrl !== "string" || !dataUrl.trim()) {
     throw new ValidationError("Format gambar base64 tidak valid.");
   }
-  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,([A-Za-z0-9+/=]+)$/);
+  const match = dataUrl
+    .trim()
+    .match(/^data:(image\/[a-zA-Z0-9+.-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/);
   if (!match) {
     throw new ValidationError("Format data URL gambar tidak valid.");
   }
@@ -86,7 +88,7 @@ function parseImageDataUrl(dataUrl: unknown): { mimeType: string; data: string }
   if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
     throw new ValidationError(`Tipe MIME gambar tidak didukung: ${mimeType}`);
   }
-  return { mimeType, data: match[2] };
+  return { mimeType, data: match[2].replace(/\s+/g, "") };
 }
 
 function resolveAspectRatio(ratio: unknown, fallback = "1:1"): string {

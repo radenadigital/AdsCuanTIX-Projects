@@ -144,6 +144,12 @@ async function startServer() {
     })
   );
 
+  app.use("/api", (req, res) => {
+    res.status(404).json({
+      error: `Endpoint API tidak ditemukan: ${req.method} ${req.originalUrl}`,
+    });
+  });
+
   // Return JSON errors for malformed JSON or oversized payloads on /api routes
   app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api/")) {

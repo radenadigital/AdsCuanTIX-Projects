@@ -12,7 +12,9 @@ async function postGemini<T>(endpoint: string, payload: unknown): Promise<T> {
   if (!response.ok) {
     const message =
       (data && typeof data.error === 'string' && data.error) ||
-      `Permintaan AI gagal (${response.status}).`;
+      (response.status === 404
+        ? 'Endpoint server AI tidak ditemukan (404). Muat ulang halaman atau pastikan versi aplikasi terbaru sudah aktif.'
+        : `Permintaan AI gagal (${response.status}).`);
     throw new Error(message);
   }
 
